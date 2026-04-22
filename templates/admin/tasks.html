@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}Task 관리{% endblock %}
+{% block content %}
+<div style="display:flex;align-items:center;gap:12px;margin-bottom:20px;">
+  <a href="/admin" style="color:#6b7280;text-decoration:none;">← 대시보드</a>
+  <h1>Task 관리</h1>
+</div>
+
+<!-- Task 생성 -->
+<div class="card">
+  <h2>새 Task 생성</h2>
+  <form method="post" action="/admin/tasks/create" style="margin-top:12px;">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+      <div>
+        <label>제목 *</label>
+        <input type="text" name="title" placeholder="예: 일상 대화 문장 수집" required>
+        <label>주제</label>
+        <input type="text" name="topic" placeholder="예: 일상 대화">
+        <label>목표 문장 수</label>
+        <input type="number" name="target_count" value="100" min="1">
+      </div>
+      <div>
+        <label>설명</label>
+        <textarea name="description" rows="2" placeholder="작업 설명 (선택)"></textarea>
+        <label>문장 생성 지침 (text_logic) <span style="font-weight:400;color:#6b7280;">— AI 프롬프트에 포함됩니다</span></label>
+        <textarea name="text_logic" rows="4"
+          placeholder="예: 두 사람이 일상적인 대화를 나누는 상황에서 한쪽이 하는 말을 1문장으로 작성하세요. 구어체를 사용하고 20자 내외로 작성하세요."></textarea>
+        <label>출력 형식 <span style="font-weight:400;color:#6b7280;">— AI가 따를 출력 구조 (선택)</span></label>
+        <input type="text" name="output_format" placeholder="예: 번호 | 문체 | 유형 | 문장">
+        <label>출력 예시 <span style="font-weight:400;color:#6b7280;">— AI에게 보여줄 예시 (선택)</span></label>
+        <textarea name="output_examples" rows="4"
+          placeholder="예:&#10;1. | 문어체 | 태풍 예보가 발표되면 외출 일정을 미리 조정해야 합니다.&#10;2. | 구어체 | 바람이 강해지기 전에 창문을 단단히 닫았어요."></textarea>
+      </div>
+    </div>
+    <button type="submit" class="btn btn-primary" style="margin-top:4px;">Task 생성</button>
+  </form>
+</div>
+
+<!-- Task 목록 -->
+<div class="card">
+  <h2>Task 목록</h2>
+  <table style="margin-top:12px;">
+    <thead>
+      <tr><th>ID</th><th>제목</th><th>주제</th><th>목표</th><th>수집</th><th>할당</th><th>상태</th><th>작업</th></tr>
+    </thead>
+    <tbody>
+      {% for t in tasks %}
+      <tr>
+        <td>{{ t.id }}</td>
+        <td>
+          <strong>{{ t.title }}</strong>
+          {% if t.text_logic %}
+          <div style="font-size:0.78rem;color:#6b7280;margin-top:2px;max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="{{ t.text_logic }}">
+            지침: {{ t.text_logic }}
+          </div>
+          {% endif %}
+        </td>
+        <td>{{ t.topic or '-' }}</td>
+        <td>{{ t.target_count }}</td>
+        <td>{{ t.sentence_count }}</td>
+        <td>{{ t.assigned_count }}</td>
+        <td><span class="badge badge-{{ t.status }}">{{ t.status }}</span></td>
+        <td>
+          <!-- 작업자 할당 -->
+          <form method="post" action="/admin/tasks/{{ t.id }}/assign" style="display:inline;">
+            <select name="worker_id" style="padding:4px;font-size:0.8rem;width:auto;margin-bottom:0;">
+              {% for w in workers %}
+              <option value="{{ w.id }}">{{ w.username }}</option>
+              {% endfor %}
+            </select>
+            <button type="submit" class="btn btn-primary" style="padding:4px 10px;font-size:0.8rem;">할당</button>
+          </form>
+          {% if t.status == 'active' %}
+          <form method="post" action="/admin/tasks/{{ t.id }}/close" style="display:inline;margin-left:4px;">
+            <button type="submit" class="btn btn-danger" style="padding:4px 10px;font-size:0.8rem;"
+                    onclick="return confirm('마감하시겠습니까?')">마감</button>
+          </form>
+          {% endif %}
+          {% if t.status == 'closed' %}
+          <form method="post" action="/admin/tasks/{{ t.id }}/delete" style="display:inline;margin-left:4px;">
+            <button type="submit" style="padding:4px 10px;font-size:0.8rem;border:1px solid #fca5a5;border-radius:4px;background:#fff;color:#dc2626;cursor:pointer;"
+                    onclick="return confirm('Task를 삭제하시겠습니까?')">삭제</button>
+          </form>
+          {% endif %}
+          <!-- 프롬프트 템플릿 -->
+          <div style="margin-top:8px;">
+            <button type="button"
+                    onclick="document.getElementById('tpl-form-{{ t.id }}').style.display=document.getElementById('tpl-form-{{ t.id }}').style.display==='none'?'block':'none'"
+                    style="padding:3px 8px;font-size:0.78rem;border:1px solid #d1d5db;border-radius:4px;background:#f9fafb;cursor:pointer;">
+              + 프롬프트 유형
+            </button>
+            <div id="tpl-form-{{ t.id }}" style="display:none;margin-top:6px;">
+              <form method="post" action="/admin/tasks/{{ t.id }}/templates/create" style="display:flex;gap:6px;align-items:flex-start;">
+                <input type="text" name="title" placeholder="유형 이름" style="width:120px;padding:4px;font-size:0.8rem;margin-bottom:0;">
+                <textarea name="content" rows="2" placeholder="프롬프트 내용" style="width:200px;padding:4px;font-size:0.8rem;margin-bottom:0;"></textarea>
+                <button type="submit" class="btn btn-primary" style="padding:4px 10px;font-size:0.8rem;">추가</button>
+              </form>
+            </div>
+            {% set tpls = task_templates.get(t.id, []) %}
+            {% if tpls %}
+            <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:4px;">
+              {% for tpl in tpls %}
+              <span style="display:inline-flex;align-items:center;gap:4px;padding:2px 8px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;font-size:0.78rem;">
+                {{ tpl.title }}
+                <form method="post" action="/admin/templates/{{ tpl.id }}/delete" style="display:inline;">
+                  <button type="submit" style="background:none;border:none;color:#9ca3af;cursor:pointer;padding:0;font-size:0.75rem;">✕</button>
+                </form>
+              </span>
+              {% endfor %}
+            </div>
+            {% endif %}
+          </div>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="8" style="text-align:center;color:#6b7280;padding:24px;">Task 없음</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

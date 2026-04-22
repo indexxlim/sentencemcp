@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}작업자 관리{% endblock %}
+{% block content %}
+<div style="display:flex;align-items:center;gap:12px;margin-bottom:20px;">
+  <a href="/admin" style="color:#6b7280;text-decoration:none;">← 대시보드</a>
+  <h1>작업자 관리</h1>
+</div>
+
+<div class="card">
+  <h2>계정 생성</h2>
+  <form method="post" action="/admin/workers/create" style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-top:12px;">
+    <div>
+      <label>아이디</label>
+      <input type="text" name="username" required style="width:160px;">
+    </div>
+    <div>
+      <label>비밀번호</label>
+      <input type="password" name="password" required style="width:160px;">
+    </div>
+    <div>
+      <label>역할</label>
+      <select name="role" style="width:110px;margin-bottom:0;">
+        <option value="worker">작업자</option>
+        <option value="admin">관리자</option>
+      </select>
+    </div>
+    <button type="submit" class="btn btn-primary" style="margin-bottom:12px;">생성</button>
+  </form>
+</div>
+
+<div class="card">
+  <h2>작업자 목록</h2>
+  <table style="margin-top:12px;">
+    <thead>
+      <tr><th>ID</th><th>아이디</th><th>전체</th><th>승인</th><th>반려</th><th>평균 품질</th><th>가입일</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for w in workers %}
+      {% set s = stats.get(w.id, {}) %}
+      <tr>
+        <td>{{ w.id }}</td>
+        <td><strong>{{ w.username }}</strong></td>
+        <td>{{ s.get('total', 0) }}</td>
+        <td style="color:#059669;font-weight:600;">{{ s.get('approved', 0) }}</td>
+        <td style="color:#dc2626;">{{ s.get('rejected', 0) }}</td>
+        <td>{{ s.get('avg_score') or '-' }}</td>
+        <td style="font-size:0.8rem;color:#6b7280;">{{ w.created_at.strftime('%Y-%m-%d') if w.created_at else '-' }}</td>
+        <td><a href="/admin/sentences?worker_id={{ w.id }}" style="font-size:0.8rem;color:#3b82f6;">문장 보기</a></td>
+      </tr>
+      {% else %}
+      <tr><td colspan="8" style="text-align:center;color:#6b7280;padding:24px;">작업자 없음</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

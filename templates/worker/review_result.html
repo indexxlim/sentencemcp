@@ -1,0 +1,33 @@
+<!-- HTMX partial: 제출 결과 -->
+{% if blocked %}
+<div style="border:1px solid #fca5a5;border-radius:8px;padding:16px;background:#fef2f2;">
+  <strong style="color:#dc2626;">⚠️ 제출 불가 — 기존 데이터와 너무 유사합니다</strong>
+  <div style="margin-top:10px;display:flex;align-items:center;gap:10px;">
+    <span style="font-size:2rem;font-weight:700;color:#dc2626;">{{ "%.1f"|format(sim_score * 100) }}%</span>
+    <span style="font-size:0.85rem;color:#6b7280;">유사도 (40% 초과 시 제출 불가)</span>
+  </div>
+  {% if sim_sentence %}
+  <p style="font-size:0.82rem;color:#6b7280;margin-top:8px;">
+    유사 문장: "{{ sim_sentence[:80] }}{% if sim_sentence|length > 80 %}...{% endif %}"
+  </p>
+  {% endif %}
+  <p style="font-size:0.85rem;color:#dc2626;margin-top:8px;">더 독창적인 문장으로 수정 후 다시 제출해 주세요.</p>
+  <a href="/worker/task/{{ task_id }}" class="btn" style="margin-top:12px;display:inline-block;background:#f3f4f6;color:#374151;border:1px solid #d1d5db;">← 돌아가기</a>
+</div>
+{% else %}
+<div style="border:1px solid #a7f3d0;border-radius:8px;padding:16px;background:#f0fdf4;">
+  <strong style="color:#065f46;">✓ 제출 완료</strong>
+  {% if sim_score > 0 %}
+  <div style="margin-top:10px;display:flex;align-items:center;gap:10px;">
+    <span style="font-size:1.4rem;font-weight:700;color:#059669;">{{ "%.1f"|format(sim_score * 100) }}%</span>
+    <span style="font-size:0.85rem;color:#6b7280;">114 데이터셋 유사도</span>
+  </div>
+  {% if sim_sentence %}
+  <p style="font-size:0.78rem;color:#6b7280;margin-top:4px;">
+    유사 문장: "{{ sim_sentence[:60] }}{% if sim_sentence|length > 60 %}...{% endif %}"
+  </p>
+  {% endif %}
+  {% endif %}
+  <a href="/worker/task/{{ task_id }}" class="btn btn-primary" style="margin-top:12px;display:inline-block;">계속 작업</a>
+</div>
+{% endif %}

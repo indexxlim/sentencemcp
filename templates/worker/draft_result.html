@@ -1,0 +1,50 @@
+<!-- HTMX partial: draft 생성 결과 -->
+<div style="border:1px solid #bfdbfe;border-radius:8px;padding:16px;background:#eff6ff;">
+  <strong style="font-size:0.85rem;color:#1d4ed8;">AI 초안 ({{ drafts|length }}개)</strong>
+
+  {% for d in drafts %}
+  <div style="margin-top:14px;padding:12px;background:#fff;border-radius:6px;border:1px solid #dbeafe;">
+    <!-- 파싱된 컬럼 표시 -->
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
+      <div style="font-size:0.85rem;color:#374151;">
+        {% for part in d.parts %}
+          <span style="padding:2px 8px;background:#eff6ff;border-radius:4px;margin-right:4px;">{{ part }}</span>
+          {% if not loop.last %}<span style="color:#9ca3af;">|</span>{% endif %}
+        {% endfor %}
+      </div>
+      {% if d.sim_score %}
+      <span onclick="this.nextElementSibling.style.display=this.nextElementSibling.style.display==='none'?'block':'none'"
+            style="font-size:0.78rem;padding:2px 8px;border-radius:10px;cursor:pointer;text-decoration:underline dotted;
+                   background:{% if d.too_similar %}#fee2e2{% else %}#f0fdf4{% endif %};
+                   color:{% if d.too_similar %}#dc2626{% else %}#16a34a{% endif %};
+                   white-space:nowrap;">
+        유사도 {{ "%.0f"|format(d.sim_score * 100) }}%{% if d.too_similar %} ⚠️ 제출 불가{% endif %}
+      </span>
+      <div style="display:none;margin-top:4px;font-size:0.75rem;color:#6b7280;background:#f9fafb;border:1px solid #e5e7eb;border-radius:4px;padding:4px 8px;word-break:break-all;">{{ d.sim_sentence or '' }}</div>
+      {% endif %}
+    </div>
+
+    <form hx-post="/worker/sentence/{{ d.sentence_id }}/submit"
+          hx-target="#draft-area"
+          hx-swap="beforeend"
+          hx-indicator="#submit-loading-{{ d.sentence_id }}"
+          style="display:flex;gap:8px;align-items:flex-start;">
+      <input type="hidden" name="task_id" value="{{ task_id }}">
+      <textarea name="final_text" rows="2"
+                style="flex:1;margin-bottom:0;font-size:0.9rem;">{{ d.line }}</textarea>
+      <div style="display:flex;flex-direction:column;gap:4px;flex-shrink:0;">
+        <button type="submit" class="btn btn-success" style="padding:6px 12px;font-size:0.82rem;white-space:nowrap;">
+          제출
+          <span id="submit-loading-{{ d.sentence_id }}" class="htmx-indicator"> ⏳</span>
+        </button>
+      </div>
+    </form>
+  </div>
+  {% endfor %}
+
+  <button type="button" class="btn btn-secondary"
+          style="margin-top:12px;padding:5px 12px;font-size:0.82rem;"
+          onclick="document.getElementById('draft-area').innerHTML=''">
+    닫기
+  </button>
+</div>

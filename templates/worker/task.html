@@ -1,0 +1,309 @@
+{% extends "base.html" %}
+{% block title %}{{ task.title }}{% endblock %}
+{% block content %}
+<div style="display:flex;align-items:center;gap:12px;margin-bottom:20px;">
+  <a href="/worker" style="color:#6b7280;text-decoration:none;">← 목록</a>
+  <h1>{{ task.title }}</h1>
+  <button type="button" onclick="document.getElementById('sim-modal').style.display='flex'"
+          style="margin-left:auto;padding:4px 12px;font-size:0.82rem;border:1px solid #6ee7b7;border-radius:4px;background:#f0fdf4;color:#065f46;cursor:pointer;">
+    유사도 기준 안내
+  </button>
+</div>
+
+<!-- 유사도 설명 모달 -->
+<div id="sim-modal"
+     style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:1000;align-items:center;justify-content:center;"
+     onclick="if(event.target===this)this.style.display='none'">
+  <div style="background:#fff;border-radius:10px;padding:28px 32px;max-width:560px;width:90%;max-height:80vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,0.2);">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;">
+      <h2 style="margin:0;font-size:1.1rem;">유사도 검사 안내</h2>
+      <button type="button" onclick="document.getElementById('sim-modal').style.display='none'"
+              style="background:none;border:none;font-size:1.3rem;cursor:pointer;color:#6b7280;line-height:1;">✕</button>
+    </div>
+
+    <p style="margin:0 0 14px;font-size:0.9rem;color:#374151;line-height:1.7;">
+      제출한 문장이 <strong>114 재난안전 수어 데이터셋(약 13만 문장)</strong>과 얼마나 비슷한지 자동으로 검사합니다.
+      동일하거나 너무 유사한 문장이 새로 수집되지 않도록 차단하는 장치입니다.
+    </p>
+
+    <div style="background:#f8fafc;border-radius:6px;padding:14px 16px;margin-bottom:16px;font-size:0.88rem;line-height:1.8;">
+      <div style="display:flex;gap:10px;margin-bottom:6px;">
+        <span style="color:#16a34a;font-weight:600;">✔ 0 ~ 49%</span>
+        <span style="color:#374151;">정상 제출 가능</span>
+      </div>
+      <div style="display:flex;gap:10px;">
+        <span style="color:#dc2626;font-weight:600;">✘ 50% 이상</span>
+        <span style="color:#374151;">제출 차단 — 유사 문장 표시됨</span>
+      </div>
+    </div>
+
+    <h3 style="font-size:0.88rem;color:#1d4ed8;margin:0 0 8px;">어떤 모델을 사용하나요?</h3>
+    <p style="margin:0 0 14px;font-size:0.87rem;color:#374151;line-height:1.7;">
+      <strong>SPLADE</strong>(yjoonjang/splade-ko-v1) — 한국어 전용 희소 벡터 모델입니다.
+      단순 단어 일치가 아니라 <strong>의미적으로 유사한 토큰</strong>도 함께 고려하여 점수를 계산합니다.
+    </p>
+
+    <h3 style="font-size:0.88rem;color:#1d4ed8;margin:0 0 8px;">왜 비슷해 보이지 않아도 높은 점수가 나올 수 있나요?</h3>
+    <p style="margin:0 0 10px;font-size:0.87rem;color:#374151;line-height:1.7;">
+      SPLADE는 MLM(마스크 언어 모델)을 통해 토큰을 확장합니다.
+      예를 들어 <code style="background:#f1f5f9;padding:1px 4px;border-radius:3px;">근접하여</code>와
+      <code style="background:#f1f5f9;padding:1px 4px;border-radius:3px;">가까이</code>는 서로 다른 단어지만
+      의미가 같아 높은 가중치를 받습니다.
+      핵심 키워드(예: <em>태풍, 내일, 가장</em>)가 여러 개 겹치면 표현이 달라도 점수가 크게 올라갑니다.
+    </p>
+
+    <div style="background:#fef3c7;border-left:3px solid #f59e0b;padding:10px 14px;border-radius:4px;font-size:0.85rem;color:#92400e;line-height:1.7;">
+      <strong>예시</strong><br>
+      "밤부터 내일까지 태풍이 가장 근접하여 우리 지역을 지나갈 것으로 예상됩니다." (문어체)<br>
+      "예보를 보니까 내일 새벽에 태풍이 가장 가까이 온다고 해요." (구어체)<br>
+      → 두 문장은 같은 내용을 문체만 달리 표현한 것이므로 <strong>66%</strong>로 차단됩니다.
+    </div>
+
+    <p style="margin:14px 0 0;font-size:0.85rem;color:#6b7280;line-height:1.6;">
+      차단된 경우 문장 내용을 충분히 다르게 바꿔서 다시 제출해 주세요.
+      유사 문장은 점수를 클릭하면 확인할 수 있습니다.
+    </p>
+  </div>
+</div>
+
+{% if task.text_logic or task.output_format or task.output_examples %}
+<div class="card" style="background:#eff6ff;border-left:4px solid #3b82f6;padding:14px 18px;">
+  {% if task.text_logic %}
+  <strong style="font-size:0.85rem;color:#1d4ed8;">생성 지침</strong>
+  <p style="margin-top:6px;font-size:0.9rem;white-space:pre-wrap;">{{ task.text_logic }}</p>
+  {% endif %}
+  {% if task.output_format %}
+  <strong style="font-size:0.85rem;color:#1d4ed8;display:block;margin-top:12px;">출력 형식</strong>
+  <p style="margin-top:4px;font-size:0.9rem;font-family:monospace;">{{ task.output_format }}</p>
+  {% endif %}
+  {% if task.output_examples %}
+  <strong style="font-size:0.85rem;color:#1d4ed8;display:block;margin-top:12px;">출력 예시</strong>
+  <pre style="margin-top:4px;font-size:0.85rem;white-space:pre-wrap;line-height:1.6;">{{ task.output_examples }}</pre>
+  {% endif %}
+</div>
+{% endif %}
+
+<!-- 문장 생성 폼 -->
+<div class="card">
+  <h2>새 문장 생성</h2>
+
+  <!-- 프롬프트 유형 선택 -->
+  {% if prompt_templates %}
+  <div style="margin-bottom:14px;">
+    <div style="font-size:0.82rem;font-weight:600;color:#374151;margin-bottom:6px;">프롬프트 유형 선택</div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;">
+      {% for tpl in prompt_templates %}
+      <button type="button"
+              data-content="{{ tpl.content }}"
+              onclick="setPrompt(this.dataset.content,'template')"
+              style="padding:5px 12px;font-size:0.82rem;border:1px solid #d1d5db;border-radius:20px;background:#f9fafb;cursor:pointer;white-space:nowrap;"
+              onmouseover="this.style.background='#eff6ff';this.style.borderColor='#3b82f6'"
+              onmouseout="this.style.background='#f9fafb';this.style.borderColor='#d1d5db'">
+        {{ tpl.title }}
+      </button>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <form id="generate-form"
+        hx-post="/worker/task/{{ task.id }}/generate"
+        hx-target="#draft-area"
+        hx-swap="innerHTML"
+        hx-indicator="#loading">
+    <input type="hidden" id="source-type" name="source_type" value="manual">
+
+    <!-- 모델 선택 -->
+    <div style="display:flex;gap:6px;margin-bottom:12px;">
+      <span style="font-size:0.82rem;font-weight:600;color:#374151;line-height:28px;">모델</span>
+      <button type="button" id="btn-claude"
+              onclick="selectModel('claude')"
+              style="padding:4px 14px;font-size:0.82rem;border-radius:4px;border:2px solid #3b82f6;background:#3b82f6;color:#fff;cursor:pointer;">
+        Claude
+      </button>
+      <button type="button" id="btn-openai"
+              onclick="selectModel('openai')"
+              style="padding:4px 14px;font-size:0.82rem;border-radius:4px;border:2px solid #d1d5db;background:#f9fafb;color:#374151;cursor:pointer;">
+        ChatGPT
+      </button>
+      <input type="hidden" id="model-choice" name="model_choice" value="claude">
+    </div>
+
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+      <label style="margin-bottom:0;">Instruction <span style="font-weight:400;color:#6b7280;">(AI에게 전달됩니다)</span></label>
+      <button type="button"
+              onclick="document.getElementById('doc-upload').click()"
+              style="margin-left:auto;padding:3px 10px;font-size:0.78rem;border:1px solid #d1d5db;border-radius:4px;background:#f9fafb;cursor:pointer;">
+        📎 문서 업로드
+      </button>
+      <input id="doc-upload" type="file" accept=".pdf,.txt,.docx" style="display:none;"
+             hx-post="/worker/task/{{ task.id }}/upload"
+             hx-target="#upload-area"
+             hx-swap="innerHTML"
+             hx-encoding="multipart/form-data"
+             hx-trigger="change"
+             hx-indicator="#upload-loading"
+             name="file">
+    </div>
+
+    <div id="upload-area" style="margin-bottom:8px;">
+      <div id="upload-loading" class="htmx-indicator"
+           style="align-items:center;gap:8px;padding:8px 12px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:6px;font-size:0.85rem;color:#1d4ed8;">
+        ⏳ 문서 업로드 및 인덱싱 중입니다… (최대 60초)
+      </div>
+    </div>
+
+    <textarea id="prompt-input" name="prompt_input" rows="9"
+              style="resize:vertical;" required>너는 한국어-한국수어 병렬 말뭉치 구축을 위한 한국어 문장 생성 전문가야.
+농인들의 일상적인 수어 소통에 바로 활용 가능한 자연스러운 문장을 생성하는 것이 목표야.
+
+[기본 조건]
+- 원문은 첨부한 태풍 예보 시 국민행동요령 자료를 참고한다.
+- 원문 문장을 그대로 복사하거나 문장 일부만 바꾸는 방식은 금지한다.
+- 원문의 핵심 의미를 반영하되 문장 구조와 표현은 새롭게 작성한다.
+- 모든 문장은 데이터셋 구축용 문장으로 활용할 수 있어야 한다.
+
+[생성 비율]
+- 총 100문장
+- 문어체 20문장
+- 구어체 80문장
+
+[길이 및 난이도]
+- 문장 길이 : 5어절 이상 15어절 이하
+- 중학생 수준에서 이해 가능한 쉬운 어휘 사용
+
+[품질 기준]
+- 의미 명확성 확보
+- 중의적 표현 금지
+- 긍정·부정 혼재 금지
+- 주관적 평가 표현 금지
+- 은유·비유·추상 표현 금지
+- 지시어/대용어 단독 사용 금지
+- 시점 표현이 문장 내에서 드러나야 함
+- 문장 성분 호응 유지
+- 조사 생략 금지
+- 접속사, 호응어, 인사말 금지
+- 개인정보 및 고유명사 사용 금지
+- 문장부호는 마침표(.), 쉼표(,), 물음표(?)만 사용
+- 한 줄에 한 문장 작성
+
+[문체 기준]
+- 문어체 : 안내문, 행동요령, 안전수칙 형식으로 작성한다.
+(문어체 예시 : ~입니다. ~해야 합니다. ~합니까? ~했습니다. ~하십시오)
+- 구어체 : 실제 생활에서 말하는 자연스러운 표현으로 작성한다.
+(구어체 예시 : ~했어요. ~한다. ~했다. ~묵었다. ~한다)
+
+[특별 지시]
+- 문장간 유사도는 30% 이하가 되도록 한다.
+- 같은 문장을 어순만 바꾸어 작성하지 않는다.
+- '외출을 자제해야 합니다'와 '외출을 자제해야 해요'처럼 단순 어미 변화 수준의 중복은 피한다.
+- 모든 문장은 단독으로 읽어도 의미가 명확해야 한다.</textarea>
+
+    <div style="margin-top:6px;">
+      <div style="display:flex;flex-wrap:wrap;gap:4px;">
+        <button type="button"
+                onclick="document.getElementById('prompt-input').value=''"
+                style="padding:3px 10px;font-size:0.78rem;border:1px solid #e5e7eb;border-radius:4px;background:#f9fafb;cursor:pointer;"
+                onmouseover="this.style.background='#f3f4f6'" onmouseout="this.style.background='#f9fafb'">없음</button>
+        {% for h in prompt_history %}
+        <button type="button"
+                data-content="{{ h }}"
+                onclick="setPrompt(this.dataset.content,'manual')"
+                style="padding:3px 10px;font-size:0.78rem;border:1px solid #e5e7eb;border-radius:4px;background:#f9fafb;cursor:pointer;text-align:left;max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"
+                title="{{ h }}"
+                onmouseover="this.style.background='#f3f4f6'"
+                onmouseout="this.style.background='#f9fafb'">
+          {{ h[:40] }}{% if h|length > 40 %}…{% endif %}
+        </button>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- 출력 형식 / 예시 (AI 프롬프트 마지막에 붙여 들어갑니다) -->
+    <div style="margin-top:16px;border-top:1px solid #e5e7eb;padding-top:14px;">
+      <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;">
+        <span style="font-size:0.82rem;font-weight:600;color:#374151;">출력 형식 / 예시</span>
+        <span style="font-size:0.75rem;color:#9ca3af;">(AI 프롬프트 마지막에 붙여 들어갑니다)</span>
+      </div>
+      {% set default_output_prompt %}{% if task.output_format or task.output_examples %}{% if task.output_format %}[출력 형식]
+{{ task.output_format }}
+
+{% endif %}{% if task.output_examples %}[출력 예시]
+{{ task.output_examples }}{% endif %}{% else %}[출력 형식]
+번호 | 문체 | 유형 | 문장
+
+[출력 예시]
+1. | 문어체 | 태풍 예보가 발표되면 외출 일정을 미리 조정해야 합니다.
+2. | 문어체 | 강한 바람에 대비하여 창문과 출입문을 점검해야 합니다.
+3. | 구어체 | 태풍이 오기 전에 창문부터 확인해야 하나요?
+4. | 구어체 | 바람이 강해지기 전에 창문을 단단히 닫았어요.
+5. | 구어체 | 물이 차오를 수 있는 곳은 미리 피해야 하나요?
+6. | 구어체 | 침수 위험이 있는 곳은 미리 벗어나는 것이 좋아요.{% endif %}{% endset %}
+      <!-- 이전 입력 히스토리 -->
+      <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px;">
+        <button type="button"
+                onclick="document.getElementById('output-prompt').value=''"
+                style="padding:3px 10px;font-size:0.78rem;border:1px solid #e5e7eb;border-radius:4px;background:#f9fafb;cursor:pointer;"
+                onmouseover="this.style.background='#f3f4f6'" onmouseout="this.style.background='#f9fafb'">없음</button>
+        {% for h in output_prompt_history %}
+        <button type="button"
+                data-content="{{ h }}"
+                onclick="document.getElementById('output-prompt').value=this.dataset.content"
+                style="padding:3px 10px;font-size:0.78rem;border:1px solid #e5e7eb;border-radius:4px;background:#f9fafb;cursor:pointer;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"
+                title="{{ h }}"
+                onmouseover="this.style.background='#f3f4f6'" onmouseout="this.style.background='#f9fafb'">
+          {{ h[:30] }}{% if h|length > 30 %}…{% endif %}
+        </button>
+        {% endfor %}
+      </div>
+      <textarea id="output-prompt" name="output_prompt" rows="10"
+                style="resize:vertical;font-family:monospace;font-size:0.75rem;">{{ default_output_prompt }}</textarea>
+    </div>
+
+    <!-- User 입력 (API input= 로 전달) -->
+    <div style="margin-top:14px;">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+        <label style="margin-bottom:0;">User 입력</label>
+      </div>
+      <textarea name="user_input" rows="2"
+                style="resize:vertical;">재난안전 분야 '태풍 예보 시 행동요령' 관련 한국어 문장 100개를 생성해줘.</textarea>
+    </div>
+
+    <button type="submit" class="btn btn-primary">
+      AI 초안 생성
+      <span id="loading" class="htmx-indicator"> ⏳</span>
+    </button>
+  </form>
+
+  <div id="draft-area" style="margin-top:20px;"></div>
+</div>
+
+<!-- 제출된 문장 목록 -->
+<div class="card">
+  <div id="submissions-area">
+    {% include "worker/submissions_partial.html" %}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function setPrompt(content, sourceType) {
+  document.getElementById('prompt-input').value = content;
+  document.getElementById('source-type').value = sourceType;
+}
+function toggleSimilar(id) {
+  const el = document.getElementById(id);
+  if (el) el.style.display = el.style.display === 'none' ? 'block' : 'none';
+}
+function toggleSubmissions(cb) {
+  document.querySelectorAll('#submissions-table input[name="sentence_ids"]').forEach(el => el.checked = cb.checked);
+}
+function selectModel(m) {
+  document.getElementById('model-choice').value = m;
+  const active = 'border:2px solid #3b82f6;background:#3b82f6;color:#fff;';
+  const inactive = 'border:2px solid #d1d5db;background:#f9fafb;color:#374151;';
+  document.getElementById('btn-openai').style.cssText = 'padding:4px 14px;font-size:0.82rem;border-radius:4px;cursor:pointer;' + (m==='openai'?active:inactive);
+  document.getElementById('btn-claude').style.cssText = 'padding:4px 14px;font-size:0.82rem;border-radius:4px;cursor:pointer;' + (m==='claude'?active:inactive);
+}
+</script>
+{% endblock %}

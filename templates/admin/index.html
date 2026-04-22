@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}관리자 대시보드{% endblock %}
+{% block content %}
+<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
+  <h1>대시보드</h1>
+  <div>
+    <a href="/admin/tasks" class="btn btn-primary" style="margin-right:8px;">Task 관리</a>
+    <a href="/admin/workers" class="btn btn-secondary" style="margin-right:8px;">작업자 관리</a>
+    <a href="/admin/sentences" class="btn btn-success">문장 검토</a>
+  </div>
+</div>
+
+<!-- 작업자별 통계 -->
+<div class="card">
+  <h2>작업자별 현황</h2>
+  <table style="margin-top:12px;">
+    <thead>
+      <tr>
+        <th>작업자</th>
+        <th>전체</th>
+        <th>제출</th>
+        <th>승인</th>
+        <th>반려</th>
+        <th>평균 품질</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for s in stats %}
+      <tr>
+        <td><strong>{{ s.username }}</strong></td>
+        <td>{{ s.total }}</td>
+        <td>{{ s.submitted }}</td>
+        <td style="color:#059669;font-weight:600;">{{ s.approved }}</td>
+        <td style="color:#dc2626;">{{ s.rejected }}</td>
+        <td>
+          {% if s.avg_score %}
+            {{ s.avg_score }}
+            <div class="score-bar"><div class="score-fill" style="width:{{ (s.avg_score * 100)|int }}%;"></div></div>
+          {% else %}-{% endif %}
+        </td>
+        <td>
+          <a href="/admin/sentences?worker_id={{ s.id }}" style="font-size:0.8rem;color:#3b82f6;">문장 보기</a>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7" style="text-align:center;color:#6b7280;padding:24px;">작업자가 없습니다</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- Task 요약 -->
+<div class="card">
+  <h2>Task 현황</h2>
+  <table style="margin-top:12px;">
+    <thead>
+      <tr><th>제목</th><th>주제</th><th>목표</th><th>수집</th><th>할당 인원</th><th>상태</th></tr>
+    </thead>
+    <tbody>
+      {% for t in tasks %}
+      <tr>
+        <td>{{ t.title }}</td>
+        <td>{{ t.topic or '-' }}</td>
+        <td>{{ t.target_count }}</td>
+        <td>{{ t.sentence_count }}</td>
+        <td>{{ t.assigned_count }}</td>
+        <td><span class="badge badge-{{ t.status }}">{{ t.status }}</span></td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" style="text-align:center;color:#6b7280;padding:24px;">Task 없음</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

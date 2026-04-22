@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}작업자 홈{% endblock %}
+{% block content %}
+<h1>내 작업 목록</h1>
+<p style="color:#6b7280;margin-bottom:20px;">할당된 task를 선택해 문장을 생성하세요.</p>
+
+{% if tasks %}
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;">
+  {% for t in tasks %}
+  <div class="card" style="position:relative;">
+    <span class="badge badge-{{ t.status }}" style="position:absolute;top:16px;right:16px;">{{ t.status }}</span>
+    <h3 style="margin-right:60px;">{{ t.title }}</h3>
+    {% if t.topic %}<p style="color:#6b7280;font-size:0.85rem;margin-bottom:8px;">주제: {{ t.topic }}</p>{% endif %}
+    <div style="display:flex;align-items:center;gap:12px;margin-top:12px;">
+      <div>
+        <span style="font-size:1.5rem;font-weight:700;color:#3b82f6;">{{ t.my_count }}</span>
+        <span style="font-size:0.8rem;color:#6b7280;"> / {{ t.target_count }} 문장</span>
+      </div>
+      <div style="flex:1;background:#e5e7eb;height:6px;border-radius:3px;">
+        <div style="width:{{ [((t.my_count / t.target_count) * 100)|int, 100]|min }}%;height:100%;background:#3b82f6;border-radius:3px;"></div>
+      </div>
+    </div>
+    {% if t.status == 'active' %}
+    <a href="/worker/task/{{ t.id }}" class="btn btn-primary" style="margin-top:14px;display:inline-block;">작업 시작</a>
+    {% else %}
+    <span class="btn btn-secondary" style="margin-top:14px;opacity:0.5;cursor:not-allowed;">마감됨</span>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card" style="text-align:center;color:#6b7280;padding:48px;">
+  아직 할당된 작업이 없습니다. 관리자에게 문의하세요.
+</div>
+{% endif %}
+
+<!-- 전체 제출 문장 -->
+<div class="card" style="margin-top:24px;">
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:4px;">
+    <h2 style="margin:0;">내 전체 문장 <span style="font-size:0.9rem;color:#6b7280;font-weight:400;">({{ total }}개)</span></h2>
+    <a href="/worker/sentences/export"
+       style="padding:4px 12px;font-size:0.82rem;border:1px solid #6ee7b7;border-radius:4px;background:#f0fdf4;color:#065f46;text-decoration:none;white-space:nowrap;">
+      ↓ 엑셀 다운로드 (submitted)
+    </a>
+    <form id="bulk-delete-form"
+          hx-post="/worker/sentences/delete-bulk"
+          hx-target="#sentences-area"
+          hx-swap="innerHTML"
+          hx-confirm="선택한 문장을 삭제하시겠습니까?"
+          style="margin-left:auto;">
+      <button type="submit"
+              style="padding:4px 12px;font-size:0.82rem;border:1px solid #fca5a5;border-radius:4px;background:#fff;color:#dc2626;cursor:pointer;">
+        선택 삭제
+      </button>
+    </form>
+  </div>
+  <div id="sentences-area">
+    {% include "worker/sentences_table.html" %}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function toggleAll(cb) {
+  document.querySelectorAll('#sentences-table input[name="sentence_ids"]').forEach(el => el.checked = cb.checked);
+}
+</script>
+{% endblock %}

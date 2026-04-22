@@ -1,0 +1,10 @@
+<!-- HTMX partial: 문서 업로드 결과 -->
+<div id="upload-status" style="display:flex;align-items:center;gap:8px;padding:8px 12px;background:#f0fdf4;border:1px solid #86efac;border-radius:6px;font-size:0.85rem;">
+  <span style="color:#16a34a;">✓</span>
+  <span><strong>{{ filename }}</strong> 업로드 완료 — 문서를 참고해서 문장을 생성합니다</span>
+  <input type="hidden" name="vector_store_id" value="{{ vector_store_id }}" form="generate-form">
+  <input type="hidden" name="source_type" value="document" form="generate-form">
+  <input type="hidden" name="source_filename" value="{{ filename }}" form="generate-form">
+  <button type="button" onclick="document.getElementById('upload-status').remove();document.querySelectorAll('[name=vector_store_id],[name=source_type],[name=source_filename]').forEach(e=>e.remove())"
+          style="margin-left:auto;background:none;border:none;color:#6b7280;cursor:pointer;font-size:1rem;">✕</button>
+</div>

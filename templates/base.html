@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}문장 데이터 제작{% endblock %}</title>
+  <script src="/static/htmx.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', sans-serif; background: #f5f7fa; color: #333; }
+    header {
+      background: #2d3a4a; color: #fff; padding: 14px 24px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    header a { color: #aec6e8; text-decoration: none; margin-left: 16px; }
+    header a:hover { color: #fff; }
+    .container { max-width: 1100px; margin: 32px auto; padding: 0 20px; }
+    .card {
+      background: #fff; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,.1);
+      padding: 24px; margin-bottom: 20px;
+    }
+    h1, h2, h3 { margin-bottom: 12px; }
+    label { display: block; margin-bottom: 4px; font-weight: 600; font-size: 0.9rem; }
+    input, textarea, select {
+      width: 100%; padding: 8px 12px; border: 1px solid #ccc; border-radius: 6px;
+      font-size: 0.95rem; margin-bottom: 12px;
+    }
+    textarea { resize: vertical; min-height: 80px; }
+    .btn {
+      display: inline-block; padding: 9px 20px; border-radius: 6px; border: none;
+      cursor: pointer; font-size: 0.9rem; font-weight: 600;
+    }
+    .btn-primary { background: #3b82f6; color: #fff; }
+    .btn-primary:hover { background: #2563eb; }
+    .btn-success { background: #10b981; color: #fff; }
+    .btn-success:hover { background: #059669; }
+    .btn-danger { background: #ef4444; color: #fff; }
+    .btn-danger:hover { background: #dc2626; }
+    .btn-secondary { background: #6b7280; color: #fff; }
+    .badge {
+      display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.78rem;
+      font-weight: 600;
+    }
+    .badge-active { background: #d1fae5; color: #065f46; }
+    .badge-closed { background: #f3f4f6; color: #6b7280; }
+    .badge-draft { background: #fef3c7; color: #92400e; }
+    .badge-submitted { background: #dbeafe; color: #1e40af; }
+    .badge-approved { background: #d1fae5; color: #065f46; }
+    .badge-rejected { background: #fee2e2; color: #991b1b; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #e5e7eb; font-size: 0.9rem; }
+    th { background: #f9fafb; font-weight: 600; }
+    .error { color: #dc2626; background: #fee2e2; padding: 10px 14px; border-radius: 6px; margin-bottom: 16px; }
+    .htmx-indicator { opacity: 0; transition: opacity 200ms; }
+    .htmx-request .htmx-indicator, .htmx-request.htmx-indicator { opacity: 1; }
+    .score-bar { height: 8px; background: #e5e7eb; border-radius: 4px; margin-top: 4px; }
+    .score-fill { height: 100%; border-radius: 4px; background: #10b981; }
+    nav-links { display: flex; gap: 8px; }
+  </style>
+</head>
+<body>
+<header>
+  <span style="font-weight:700;font-size:1.1rem;">문장 데이터 제작 시스템</span>
+  <div>
+    {% if user %}
+      <span style="font-size:0.85rem;color:#9ca3af;">{{ user.username }} ({{ user.role }})</span>
+      <a href="/logout">로그아웃</a>
+    {% endif %}
+  </div>
+</header>
+<div class="container">
+  {% block content %}{% endblock %}
+</div>
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,16 @@
+<td colspan="6" style="padding:8px 12px;background:#fffbeb;border-bottom:1px solid #fde68a;">
+  <form hx-post="/worker/sentence/{{ s.id }}/resubmit"
+        hx-target="#submissions-area"
+        hx-swap="innerHTML"
+        style="display:flex;gap:8px;align-items:flex-start;">
+    <input type="hidden" name="task_id" value="{{ s.task_id }}">
+    <textarea name="final_text" rows="2"
+              style="flex:1;margin-bottom:0;font-size:0.9rem;">{{ s.final_text or s.ai_draft or '' }}</textarea>
+    <div style="display:flex;flex-direction:column;gap:4px;flex-shrink:0;">
+      <button type="submit" class="btn btn-primary" style="padding:5px 12px;font-size:0.82rem;">제출</button>
+      <button type="button"
+              onclick="this.closest('tr').innerHTML=''"
+              style="padding:5px 12px;font-size:0.82rem;border:1px solid #d1d5db;border-radius:4px;background:#f9fafb;cursor:pointer;">취소</button>
+    </div>
+  </form>
+</td>

@@ -1,0 +1,15 @@
+fastapi
+uvicorn[standard]
+jinja2
+python-multipart
+psycopg2-binary
+python-dotenv
+bcrypt
+python-jose[cryptography]
+openai
+anthropic
+mcp[cli]
+transformers
+scipy
+torch
+openpyxl

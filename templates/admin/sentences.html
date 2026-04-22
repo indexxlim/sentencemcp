@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}문장 검토{% endblock %}
+{% block content %}
+<div style="display:flex;align-items:center;gap:12px;margin-bottom:20px;">
+  <a href="/admin" style="color:#6b7280;text-decoration:none;">← 대시보드</a>
+  <h1>문장 검토</h1>
+</div>
+
+<!-- 필터 -->
+<div class="card" style="padding:16px 24px;">
+  <form method="get" action="/admin/sentences" style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;">
+    <div>
+      <label>Task 필터</label>
+      <select name="task_id" style="width:180px;margin-bottom:0;">
+        <option value="">전체</option>
+        {% for t in tasks %}
+        <option value="{{ t.id }}" {% if filter_task == t.id %}selected{% endif %}>{{ t.title }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label>작업자 필터</label>
+      <select name="worker_id" style="width:140px;margin-bottom:0;">
+        <option value="">전체</option>
+        {% for w in workers %}
+        <option value="{{ w.id }}" {% if filter_worker == w.id %}selected{% endif %}>{{ w.username }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label>상태 필터</label>
+      <select name="status" style="width:130px;margin-bottom:0;">
+        <option value="">전체</option>
+        {% for st in ['draft','submitted','approved','rejected'] %}
+        <option value="{{ st }}" {% if filter_status == st %}selected{% endif %}>{{ st }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button type="submit" class="btn btn-secondary" style="margin-bottom:0;">필터 적용</button>
+    <a href="/admin/sentences" class="btn btn-secondary" style="margin-bottom:0;text-decoration:none;">초기화</a>
+  </form>
+</div>
+
+<!-- 문장 목록 -->
+<div class="card">
+  <h2>문장 목록 <span style="font-size:0.9rem;color:#6b7280;font-weight:400;">({{ sentences|length }}개)</span></h2>
+  <table style="margin-top:12px;">
+    <thead>
+      <tr><th>ID</th><th>작업자</th><th>최종 문장</th><th>AI 검토</th><th>점수</th><th>유사도</th><th>상태</th><th>작업</th></tr>
+    </thead>
+    <tbody>
+      {% for s in sentences %}
+      <tr>
+        <td style="color:#6b7280;font-size:0.85rem;">{{ s.id }}</td>
+        <td>{{ s.username }}</td>
+        <td style="max-width:300px;">
+          <div style="font-size:0.9rem;">{{ s.final_text or s.ai_draft or '-' }}</div>
+          {% if s.prompt_input %}
+          <div style="font-size:0.78rem;color:#9ca3af;margin-top:2px;">힌트: {{ s.prompt_input }}</div>
+          {% endif %}
+        </td>
+        <td style="max-width:220px;font-size:0.85rem;color:#6b7280;">{{ s.ai_review or '-' }}</td>
+        <td>
+          {% if s.quality_score %}
+            <span style="font-weight:600;">{{ "%.2f"|format(s.quality_score) }}</span>
+            <div class="score-bar"><div class="score-fill" style="width:{{ (s.quality_score * 100)|int }}%;"></div></div>
+          {% else %}-{% endif %}
+        </td>
+        <td>
+          {% if s.similarity_score %}
+            {% if s.similarity_score >= 0.4 %}
+              <span style="color:#dc2626;font-weight:700;">{{ "%.1f"|format(s.similarity_score * 100) }}%</span>
+              {% if s.similar_sentence %}
+              <div style="font-size:0.75rem;color:#9ca3af;margin-top:2px;" title="{{ s.similar_sentence }}">
+                유사: {{ s.similar_sentence[:30] }}...
+              </div>
+              {% endif %}
+            {% else %}
+              <span style="color:#6b7280;">{{ "%.1f"|format(s.similarity_score * 100) }}%</span>
+            {% endif %}
+          {% else %}-{% endif %}
+        </td>
+        <td><span class="badge badge-{{ s.status }}">{{ s.status }}</span></td>
+        <td>
+          {% if s.status == 'submitted' %}
+          <form method="post" action="/admin/sentences/{{ s.id }}/approve" style="display:inline;">
+            <button type="submit" class="btn btn-success" style="padding:4px 10px;font-size:0.8rem;">승인</button>
+          </form>
+          <form method="post" action="/admin/sentences/{{ s.id }}/reject" style="display:inline;margin-left:4px;">
+            <button type="submit" class="btn btn-danger" style="padding:4px 10px;font-size:0.8rem;">반려</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7" style="text-align:center;color:#6b7280;padding:24px;">문장 없음</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
