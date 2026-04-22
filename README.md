@@ -71,7 +71,7 @@
 ## 파일 구조
 
 ```
-makingdata/
+sentencemcp/
 ├── main.py                      # FastAPI 앱 진입점
 ├── database.py                  # psycopg2 커넥션 풀
 ├── auth.py                      # JWT (HttpOnly 쿠키)
@@ -161,7 +161,7 @@ makingdata/
 ### 1. 환경 설정
 
 ```bash
-cd /home/klcube/lim/mcp/makingdata
+cd /home/klcube/lim/mcp/sentencemcp
 cp .env.example .env
 ```
 
@@ -170,7 +170,7 @@ cp .env.example .env
 ```
 PGHOST=localhost
 PGPORT=5432
-PGDATABASE=makingdata
+PGDATABASE=sentencemcp
 PGUSER=klcube
 PGPASSWORD=비밀번호
 OPENAI_API_KEY=sk-...
@@ -181,12 +181,28 @@ JWT_SECRET=임의의_랜덤_문자열
 ### 2. 패키지 설치
 
 ```bash
-conda run -n makingdata pip install -r requirements.txt
+conda run -n sentencemcp pip install -r requirements.txt
 ```
 
-### 3. PostgreSQL 유저 설정
+### 3. PostgreSQL 설치
 
-PostgreSQL에 `klcube` 유저가 없거나 권한이 없으면 아래 순서대로 실행.
+PostgreSQL이 설치되어 있지 않으면:
+
+```bash
+sudo apt-get update
+sudo apt-get install -y postgresql postgresql-contrib
+```
+
+설치 확인:
+
+```bash
+psql --version
+pg_isready
+```
+
+### 3-1. PostgreSQL 유저 설정
+
+PostgreSQL에 `klcube` 유저가 없거나 권한이 없으면 아래 순서대로 실행. (`setup.sh` 사용 시 자동 처리)
 
 ```bash
 # postgres superuser로 접속 (/tmp에서 실행해야 Permission denied 경고 안 뜸)
@@ -214,18 +230,27 @@ ALTER USER klcube CREATEDB;
 ### 4. DB 초기화
 
 ```bash
-psql -U klcube -h localhost -d postgres -c "CREATE DATABASE makingdata;"
-psql -U klcube -h localhost -d makingdata -f schema.sql
+psql -U klcube -h localhost -d postgres -c "CREATE DATABASE sentencemcp;"
+psql -U klcube -h localhost -d sentencemcp -f schema.sql
+```
+
+기존 DB를 완전히 초기화하려면:
+
+```bash
+# DB 삭제 후 재생성
+psql -U klcube -h localhost -d postgres -c "DROP DATABASE IF EXISTS sentencemcp;"
+psql -U klcube -h localhost -d postgres -c "CREATE DATABASE sentencemcp;"
+psql -U klcube -h localhost -d sentencemcp -f schema.sql
 ```
 
 ### 5. 114 유사도 DB 구축 (1회 실행)
 
 ```bash
 # 114 데이터셋에서 한국어 문장 추출 (~18만 문장, 시간 소요)
-conda run -n makingdata python scripts/extract_114.py
+conda run -n sentencemcp python scripts/extract_114.py
 
 # SPLADE 희소 벡터 DB 구축 (인코딩 생성, 시간 소요)
-conda run -n makingdata python scripts/build_vectordb.py
+conda run -n sentencemcp python scripts/build_vectordb.py
 ```
 
 - 소스: `/raid/aihub/114_재난안전정보전달을위한수어영상데이터/data`
@@ -236,7 +261,7 @@ conda run -n makingdata python scripts/build_vectordb.py
 ### 6. 관리자 계정 생성
 
 ```bash
-conda run -n makingdata python create_manager.py
+conda run -n sentencemcp python create_manager.py
 ```
 
 ### 6-1. 작업자 계정 생성
@@ -245,7 +270,7 @@ conda run -n makingdata python create_manager.py
 
 **방법 2**: 스크립트로 직접 생성
 ```bash
-conda run -n makingdata python -c "
+conda run -n sentencemcp python -c "
 from database import init_db
 from services.db_service import create_user
 init_db()
@@ -261,7 +286,7 @@ print('생성 완료')
 bash run.sh
 
 # 또는 직접 실행
-conda activate makingdata && uvicorn main:app --reload --port 8000 --host 0.0.0.0
+conda activate sentencemcp && uvicorn main:app --reload --port 8000 --host 0.0.0.0
 ```
 
 브라우저에서 `http://localhost:8000` 접속
@@ -269,7 +294,7 @@ conda activate makingdata && uvicorn main:app --reload --port 8000 --host 0.0.0.
 ### 8. MCP 서버 실행 (선택)
 
 ```bash
-conda run -n makingdata python mcp_server/server.py
+conda run -n sentencemcp python mcp_server/server.py
 ```
 
 ### 9. 통합 테스트
@@ -277,7 +302,7 @@ conda run -n makingdata python mcp_server/server.py
 전체 플로우 자동 검증 (관리자/작업자 생성 → 로그인 → Task 생성 → 프롬프트 템플릿 생성 → AI 문장 생성 → 문서 업로드+RAG 생성 → 유사도 검사 → 제출 → 승인 → 엑셀 내보내기).
 
 ```bash
-conda run -n makingdata python test_flow.py
+conda run -n sentencemcp python test_flow.py
 ```
 
 - `ANTHROPIC_API_KEY` 없으면 Claude 검토 단계 자동 스킵 (더미값 사용)
